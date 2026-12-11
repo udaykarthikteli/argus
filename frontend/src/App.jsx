@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Alerts from "./Alerts.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -29,6 +30,7 @@ export default function App() {
   return (
     <main style={{ padding: 24 }}>
       <h1>Argus Control Tower</h1>
+      <Alerts />
       {error && <p style={{ color: "red" }}>{error}</p>}
       <p>Events: {events.length} | Failed: {failed} | Cost: ₹{totalCost.toFixed(2)}</p>
       <table border="1" cellPadding="8" style={{ borderCollapse: "collapse", width: "100%" }}>

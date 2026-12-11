@@ -28,5 +28,8 @@ while True:
 
     request = Request(API, json.dumps(event).encode(), {"Content-Type": "application/json"})
     urlopen(request)
+    if random.random() < 0.05:  # fake a stuck loop
+        for _ in range(4):
+            urlopen(request)
     print(event)
     time.sleep(2)

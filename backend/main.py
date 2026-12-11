@@ -1,32 +1,71 @@
-from datetime import datetime, timezone
+import os
+import sqlite3
+import psycopg
+from psycopg.rows import dict_row
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+load_dotenv()
+URL = os.getenv("DATABASE_URL")  # set = Neon, not set = SQLite
+
 app = FastAPI(title="Argus")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+        allow_origins=["http://localhost:5173", os.getenv("FRONTEND_URL", "")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-events = []  # temporary storage; database comes later
+def query(sql, params=()):
+    if URL:
+        with psycopg.connect(URL, row_factory=dict_row) as conn:
+            cur = conn.execute(sql.replace("?", "%s"), params)
+            return cur.fetchall() if cur.description else []
+    conn = sqlite3.connect("argus.db")
+    conn.row_factory = sqlite3.Row
+    with conn:
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    conn.close()
+    return rows
+
+ID = "SERIAL PRIMARY KEY" if URL else "INTEGER PRIMARY KEY"
+query(f"""CREATE TABLE IF NOT EXISTS events (
+    id {ID}, agent TEXT, task TEXT, status TEXT, tokens INT,
+    cost REAL, time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
 
 class Event(BaseModel):
     agent: str
     task: str
-    status: str  # running, success, failed
+    status: str
     tokens: int = 0
     cost: float = 0.0
 
 @app.post("/events")
-def add_event(event: Event):
-    record = event.model_dump()
-    record["time"] = datetime.now(timezone.utc).isoformat()
-    events.append(record)
-    return record
+def add_event(e: Event):
+    return query(
+        "INSERT INTO events (agent, task, status, tokens, cost) "
+        "VALUES (?, ?, ?, ?, ?) RETURNING *",
+        (e.agent, e.task, e.status, e.tokens, e.cost),
+    )[0]
 
 @app.get("/events")
 def list_events():
-    return events
+    return query("SELECT * FROM events ORDER BY id DESC LIMIT 200")
+
+@app.get("/alerts")
+def list_alerts():
+    alerts, streak = [], {}
+    for e in reversed(list_events()):
+        agent, task = e["agent"], e["task"]
+        if e["tokens"] > 3000:
+            alerts.append(f"Token spike: {agent} used {e['tokens']} tokens")
+        if e["status"] == "failed":
+            alerts.append(f"Failure: {agent} failed to {task}")
+        last, count = streak.get(agent, (None, 0))
+        count = count + 1 if task == last else 1
+        streak[agent] = (task, count)
+        if count == 5:
+            alerts.append(f"Possible loop: {agent} repeated '{task}' 5 times")
+    return alerts[::-1][:8]
