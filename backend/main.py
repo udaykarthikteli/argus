@@ -84,3 +84,24 @@ def add_call(c: Call):
 @app.get("/graph")
 def graph():
     return query("SELECT caller, callee, COUNT(*) AS count FROM calls GROUP BY caller, callee")
+
+query(f"CREATE TABLE IF NOT EXISTS approvals (id {ID}, agent TEXT, action TEXT, decision TEXT DEFAULT 'pending')")
+
+class Approval(BaseModel):
+    agent: str
+    action: str
+
+@app.post("/approvals")
+def request_approval(a: Approval):
+    query("INSERT INTO approvals (agent, action) VALUES (?, ?)", (a.agent, a.action))
+    return a
+
+@app.get("/approvals")
+def list_approvals():
+    return query("SELECT * FROM approvals ORDER BY id DESC LIMIT 5")
+
+@app.post("/approvals/{item_id}/{decision}")
+def decide(item_id: int, decision: str):
+    if decision in ("approved", "rejected"):
+        query("UPDATE approvals SET decision = ? WHERE id = ?", (decision, item_id))
+    return {"ok": True}
