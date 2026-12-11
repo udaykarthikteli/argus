@@ -69,3 +69,18 @@ def list_alerts():
         if count == 5:
             alerts.append(f"Possible loop: {agent} repeated '{task}' 5 times")
     return alerts[::-1][:8]
+
+query("CREATE TABLE IF NOT EXISTS calls (caller TEXT, callee TEXT)")
+
+class Call(BaseModel):
+    caller: str
+    callee: str
+
+@app.post("/calls")
+def add_call(c: Call):
+    query("INSERT INTO calls (caller, callee) VALUES (?, ?)", (c.caller, c.callee))
+    return c
+
+@app.get("/graph")
+def graph():
+    return query("SELECT caller, callee, COUNT(*) AS count FROM calls GROUP BY caller, callee")

@@ -3,7 +3,7 @@ import random
 import time
 from urllib.request import Request, urlopen
 
-API = "http://127.0.0.1:8000/events"
+API = "https://argus-fawn-xi.vercel.app/events"
 
 AGENTS = {
     "finance-bot": ["process invoice", "check expenses"],
@@ -28,6 +28,13 @@ while True:
 
     request = Request(API, json.dumps(event).encode(), {"Content-Type": "application/json"})
     urlopen(request)
+    caller, callee = random.choice([
+        ("support-bot", "finance-bot"), ("support-bot", "it-bot"),
+        ("hr-bot", "it-bot"), ("finance-bot", "payments-tool"),
+        ("it-bot", "ticket-tool"),
+    ])
+    body = json.dumps({"caller": caller, "callee": callee}).encode()
+    urlopen(Request(API.replace("/events", "/calls"), body, {"Content-Type": "application/json"}))
     if random.random() < 0.05:  # fake a stuck loop
         for _ in range(4):
             urlopen(request)
