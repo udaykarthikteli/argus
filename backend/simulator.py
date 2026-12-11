@@ -3,7 +3,7 @@ import random
 import time
 from urllib.request import Request, urlopen
 
-API = "https://argus-fawn-xi.vercel.app/events"
+BASE = "https://YOUR-BACKEND.vercel.app"  # no / at the end
 
 AGENTS = {
     "finance-bot": ["process invoice", "check expenses"],
@@ -11,32 +11,43 @@ AGENTS = {
     "it-bot": ["reset password", "triage ticket"],
     "support-bot": ["answer query", "issue refund"],
 }
+CALLS = [
+    ("support-bot", "finance-bot"), ("support-bot", "it-bot"),
+    ("hr-bot", "it-bot"), ("finance-bot", "payments-tool"),
+    ("it-bot", "ticket-tool"),
+]
+
+def send(path, data):
+    request = Request(BASE + path, json.dumps(data).encode(), {"Content-Type": "application/json"})
+    try:
+        urlopen(request, timeout=20).close()
+        print("sent", path, data)
+    except OSError as error:
+        print("failed", path, error)
 
 while True:
     agent = random.choice(list(AGENTS))
+    task = random.choice(AGENTS[agent])
     tokens = random.randint(300, 2000)
-    if random.random() < 0.1:  # occasional token spike
+    if random.random() < 0.1:  # token spike
         tokens *= 10
 
     event = {
         "agent": agent,
-        "task": random.choice(AGENTS[agent]),
+        "task": task,
         "status": random.choices(["success", "running", "failed"], [7, 2, 1])[0],
         "tokens": tokens,
-        "cost": round(tokens * 0.0004, 2),  # sample price
+        "cost": round(tokens * 0.0004, 2),
     }
 
-    request = Request(API, json.dumps(event).encode(), {"Content-Type": "application/json"})
-    urlopen(request)
-    caller, callee = random.choice([
-        ("support-bot", "finance-bot"), ("support-bot", "it-bot"),
-        ("hr-bot", "it-bot"), ("finance-bot", "payments-tool"),
-        ("it-bot", "ticket-tool"),
-    ])
-    body = json.dumps({"caller": caller, "callee": callee}).encode()
-    urlopen(Request(API.replace("/events", "/calls"), body, {"Content-Type": "application/json"}))
-    if random.random() < 0.05:  # fake a stuck loop
-        for _ in range(4):
-            urlopen(request)
-    print(event)
-    time.sleep(2)
+    repeats = 5 if random.random() < 0.05 else 1  # fake a stuck loop
+    for _ in range(repeats):
+        send("/events", event)
+
+    caller, callee = random.choice(CALLS)
+    send("/calls", {"caller": caller, "callee": callee})
+
+    if task == "issue refund":
+        send("/approvals", {"agent": agent, "action": "Issue refund"})
+
+    time.sleep(3)
