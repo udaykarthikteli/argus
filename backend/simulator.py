@@ -3,7 +3,7 @@ import random
 import time
 from urllib.request import Request, urlopen
 
-BASE = "https://YOUR-BACKEND.vercel.app"  # no / at the end
+BASE = "https://argus-fawn-xi.vercel.app"  # no / at the end
 
 AGENTS = {
     "finance-bot": ["process invoice", "check expenses"],
