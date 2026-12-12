@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const style = { approved: "ok", rejected: "bad", pending: "wait" };
 
 export default function Approvals() {
   const [items, setItems] = useState([]);
@@ -12,6 +13,7 @@ export default function Approvals() {
       .catch(() => {});
 
   useEffect(() => {
+    load();
     const timer = setInterval(load, 3000);
     return () => clearInterval(timer);
   }, []);
@@ -20,18 +22,21 @@ export default function Approvals() {
     fetch(`${API}/approvals/${id}/${decision}`, { method: "POST" }).then(load);
 
   return (
-    <section>
-      <h2>Approvals</h2>
+    <section className="card">
+      <h2>Needs your approval</h2>
+      {items.length === 0 && <p>Nothing waiting</p>}
       {items.map((a) => (
-        <p key={a.id}>
-          #{a.id} {a.agent}: {a.action} ({a.decision}){" "}
-          {a.decision === "pending" && (
+        <div className="row" key={a.id}>
+          <span style={{ flex: 1 }}><b>{a.agent}</b>: {a.action}</span>
+          {a.decision === "pending" ? (
             <>
-              <button onClick={() => decide(a.id, "approved")}>Approve</button>{" "}
+              <button className="yes" onClick={() => decide(a.id, "approved")}>Approve</button>
               <button onClick={() => decide(a.id, "rejected")}>Reject</button>
             </>
+          ) : (
+            <span className={`pill ${style[a.decision]}`}>{a.decision}</span>
           )}
-        </p>
+        </div>
       ))}
     </section>
   );

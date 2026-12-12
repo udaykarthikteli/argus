@@ -6,21 +6,22 @@ export default function Alerts() {
   const [alerts, setAlerts] = useState([]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const load = () =>
       fetch(`${API}/alerts`)
         .then((res) => (res.ok ? res.json() : []))
         .then(setAlerts)
         .catch(() => {});
-    }, 3000);
+    load();
+    const timer = setInterval(load, 3000);
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <section>
+    <section className="card">
       <h2>Alerts</h2>
       {alerts.length === 0 && <p>No alerts</p>}
       {alerts.map((a, i) => (
-        <p key={i} style={{ color: "orange" }}>⚠ {a}</p>
+        <p key={i} className={`al ${a.startsWith("Token") ? "wait" : "bad"}`}>{a}</p>
       ))}
     </section>
   );

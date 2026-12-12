@@ -2,45 +2,51 @@ import { useState } from "react";
 
 const TEAMS = { "finance-bot": "Finance", "hr-bot": "HR", "it-bot": "IT", "support-bot": "Support" };
 
+function Breakdown({ title, events, keyOf }) {
+  const totals = {};
+  events.forEach((e) => (totals[keyOf(e)] = (totals[keyOf(e)] || 0) + e.cost));
+  const list = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  const max = list.length ? list[0][1] : 1;
+  return (
+    <>
+      <h3>By {title}</h3>
+      {list.map(([name, cost]) => (
+        <div className="bar" key={name}>
+          <span>{name}</span>
+          <i><u style={{ width: `${(cost / max) * 100}%` }} /></i>
+          <b>₹{cost.toFixed(2)}</b>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function Insights({ events }) {
   const [agent, setAgent] = useState("finance-bot");
-
-  const breakdown = (title, keyOf) => {
-    const totals = {};
-    events.forEach((e) => (totals[keyOf(e)] = (totals[keyOf(e)] || 0) + e.cost));
-    return (
-      <div>
-        <h3>Cost by {title}</h3>
-        {Object.entries(totals)
-          .sort((a, b) => b[1] - a[1])
-          .map(([name, cost]) => (
-            <p key={name}>{name}: ₹{cost.toFixed(2)}</p>
-          ))}
-      </div>
-    );
-  };
-
-  const steps = events.filter((e) => e.agent === agent).reverse();
+  const steps = events.filter((e) => e.agent === agent).slice(0, 20).reverse();
 
   return (
-    <section>
-      <div style={{ display: "flex", justifyContent: "space-around" }}>
-        {breakdown("agent", (e) => e.agent)}
-        {breakdown("team", (e) => TEAMS[e.agent] || "Other")}
-        {breakdown("task", (e) => e.task)}
-      </div>
+    <>
+      <section className="card">
+        <h2>Spend</h2>
+        <Breakdown title="agent" events={events} keyOf={(e) => e.agent} />
+        <Breakdown title="team" events={events} keyOf={(e) => TEAMS[e.agent] || "Other"} />
+        <Breakdown title="task" events={events} keyOf={(e) => e.task} />
+      </section>
 
-      <h2>Replay log</h2>
-      <select value={agent} onChange={(e) => setAgent(e.target.value)}>
-        {Object.keys(TEAMS).map((name) => <option key={name}>{name}</option>)}
-      </select>
-      <div style={{ maxHeight: 250, overflow: "auto" }}>
-        {steps.map((e, i) => (
-          <p key={e.id}>
-            Step {i + 1}: {e.task}, {e.status}, {e.tokens} tokens ({e.time} UTC)
-          </p>
-        ))}
-      </div>
-    </section>
+      <section className="card">
+        <h2>Replay log</h2>
+        <select value={agent} onChange={(e) => setAgent(e.target.value)}>
+          {Object.keys(TEAMS).map((name) => <option key={name}>{name}</option>)}
+        </select>
+        <div className="steps">
+          {steps.map((e, i) => (
+            <p key={e.id}>
+              <b>Step {i + 1}</b>: {e.task}, {e.status}, {e.tokens} tokens ({String(e.time).slice(11, 19)} UTC)
+            </p>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
