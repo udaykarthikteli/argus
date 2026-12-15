@@ -56,7 +56,8 @@ def run(agent, task, prompt):
     if task == "issue refund":
         argus("/calls", {"caller": "support-bot", "callee": "finance-bot"})
         if wait_for_human(agent, "Issue refund of Rs 499") != "approved":
-            argus("/events", {"agent": agent, "task": task, "status": "rejected"})
+            argus("/events", {"agent": agent, "task": task, "status": "rejected",
+                              "prompt": prompt, "response": "Stopped: a human rejected this action."})
             print("  rejected by human, stopped")
             return
     try:
@@ -64,10 +65,11 @@ def run(agent, task, prompt):
         status = "success"
         print("  ", text[:100].replace("\n", " "))
     except Exception as error:
-        text, tokens, status = "", 0, "failed"
+        text, tokens, status = f"Error: {error}", 0, "failed"
         print("  failed:", error)
     argus("/events", {"agent": agent, "task": task, "status": status,
-                      "tokens": tokens, "cost": round(tokens * PRICE, 2)})
+                      "tokens": tokens, "cost": round(tokens * PRICE, 2),
+                      "prompt": prompt, "response": text})
     argus("/calls", {"caller": agent, "callee": "gemini-model"})
 
 while True:

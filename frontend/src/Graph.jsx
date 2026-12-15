@@ -34,7 +34,7 @@ export default function Graph() {
       position: { x: depth[n] * 230, y: row * 80 },
     };
   });
-    const edges = calls.map((c) => ({
+  const edges = calls.map((c) => ({
     id: `${c.caller}-${c.callee}`, source: c.caller, target: c.callee,
     label: String(c.count), style: { stroke: "#16a39a", strokeWidth: 2 },
     labelStyle: { fill: "#1b2140", fontWeight: 700 },

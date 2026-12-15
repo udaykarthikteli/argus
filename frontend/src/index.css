@@ -32,3 +32,6 @@ select { min-height: 40px; border-radius: 10px; padding: 0 10px; }
 @keyframes flow { to { stroke-dashoffset: -12; } }
 @keyframes grow { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.step { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #e8e9f5; border-radius: 0; background: transparent; min-height: 0; padding: 8px 4px; margin: 0; font-weight: 400; }
+.step:hover { background: #f1f0ff; }
+.detail { background: #f7f7fd; border-radius: 12px; padding: 12px; margin-top: 10px; white-space: pre-wrap; max-height: 220px; overflow: auto; }

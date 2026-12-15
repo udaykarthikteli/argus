@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const TEAMS = { "finance-bot": "Finance", "hr-bot": "HR", "it-bot": "IT", "support-bot": "Support" };
 
 function Breakdown({ title, events, keyOf }) {
@@ -23,7 +24,14 @@ function Breakdown({ title, events, keyOf }) {
 
 export default function Insights({ events }) {
   const [agent, setAgent] = useState("finance-bot");
+  const [detail, setDetail] = useState(null);
   const steps = events.filter((e) => e.agent === agent).slice(0, 20).reverse();
+
+  const open = (id) =>
+    fetch(`${API}/events/${id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setDetail)
+      .catch(() => {});
 
   return (
     <>
@@ -36,16 +44,22 @@ export default function Insights({ events }) {
 
       <section className="card">
         <h2>Replay log</h2>
-        <select value={agent} onChange={(e) => setAgent(e.target.value)}>
+        <select value={agent} onChange={(e) => { setAgent(e.target.value); setDetail(null); }}>
           {Object.keys(TEAMS).map((name) => <option key={name}>{name}</option>)}
         </select>
         <div className="steps">
           {steps.map((e, i) => (
-            <p key={e.id}>
+            <button className="step" key={e.id} onClick={() => open(e.id)}>
               <b>Step {i + 1}</b>: {e.task}, {e.status}, {e.tokens} tokens ({String(e.time).slice(11, 19)} UTC)
-            </p>
+            </button>
           ))}
         </div>
+        {detail && (
+          <div className="detail">
+            <b>Input</b>{"\n"}{detail.prompt || "Not recorded"}{"\n\n"}
+            <b>Output</b>{"\n"}{detail.response || "Not recorded"}
+          </div>
+        )}
       </section>
     </>
   );
